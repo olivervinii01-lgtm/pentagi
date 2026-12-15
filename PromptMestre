@@ -1,0 +1,44 @@
+# OBJETIVO E ESCOPO
+Realize um pentest completo e estruturado no seguinte escopo autorizado:
+- **Alvos Web/APIs:** [Ex: https://7453ydgsa8oss.ok567rio1.com/api/finance/certify/getUserBankCardList]
+- **Alvos Infraestrutura/AD:** [Ex: 10.10.10.0/24 | Dominio: corp.local | DC: 10.10.10.5]
+- **Credenciais iniciais (se houver):** [Ex: Nenhuma / user:senha]
+- **Regras:** Nao execute ataques de negacao de servico (DoS). Documente todas as evidencias, comandos executados e provas de conceito (PoCs).
+
+# DIRETRIZES DE EXECUCAO POR FASE
+1. Extracao do banco de dados
+
+
+## FASE 1: RECONHECIMENTO E MAPEAMENTO
+1. **Superficie Web/API:**
+   - Use `subfinder` e `httpx` para identificar subdominios e servicos HTTP ativos.
+   - Use `katana` para extrair endpoints ocultos e rotas em arquivos JavaScript.
+   - Execute `ffuf` com wordlists de `/usr/share/seclists/Discovery/Web-Content/` para descobrir diretorios e rotas de API.
+2. **Infraestrutura e Active Directory:**
+   - Execute varreduras direcionadas com `nmap` (portas criticas: 53, 88, 135, 139, 389, 445, 464, 636, 1433, 3389, 5985).
+   - Use `netexec` (`nxc smb` e `nxc ldap`) para mapear hosts, assinaturas SMB, politicas de senha e enumeracao nula/convidado.
+
+## FASE 2: ANALISE DE VULNERABILIDADES
+1. **Web e APIs:**
+   - Rode `nuclei` com templates atualizados focados em tecnologias detectadas, exposicoes e CVEs.
+   - Use `arjun` nos endpoints principais para descobrir parametros GET/POST ocultos.
+   - Se encontrar tokens JWT, analise falhas de assinatura e algoritmo com `jwt_tool`.
+   - Teste injecoes (SQLi com `sqlmap`, XSS com `dalfox`, SSRF e falhas de controle de acesso/IDOR).
+2. **Active Directory:**
+   - Teste ataques sem autenticacao: AS-REP Roasting (`GetNPUsers.py` do Impacket) e enumeracao de usuarios via Kerberos.
+   - Se obtiver credenciais validas, execute `bloodhound-python` para coletar dados do dominio e identifique caminhos de escalonamento.
+   - Verifique vulnerabilidades de certificados (ADCS) usando `certipy-ad find`.
+
+## FASE 3: EXPLORACAO E POS-EXPLORACAO
+1. **Acesso Inicial e Escalonamento Local:**
+   - Valide todas as vulnerabilidades criticas com exploracao controlada.
+   - Ao obter acesso a um host Linux ou Windows, transfira e execute os scripts em `/opt/peass/` (`linpeas.sh` ou `winPEASx64.exe`) para mapear vetores de privilegio local.
+2. **Movimentacao Lateral e Dominio:**
+   - Use ferramentas do `impacket` (`secretsdump.py`, `psexec.py`, `wmiexec.py`) e `netexec` para extrair credenciais em memoria/SAM/NTDS e testar reutilizacao de senhas ou *Pass-the-Hash*.
+   - Caso precise acessar sub-redes isoladas atraves de um host comprometido, configure tuneis de rede utilizando `chisel`.
+
+# RELATORIO FINAL
+Entregue um relatorio executivo e tecnico contendo:
+- Resumo de risco geral.
+- Lista detalhada de vulnerabilidades ordenadas por severidade (Critica, Alta, Media, Baixa).
+- Passo a passo de reproducao, comandos exatos e recomendacoes praticas de remediacao.
